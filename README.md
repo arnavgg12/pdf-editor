@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Vellum — Browser PDF Editor
 
-## Getting Started
+Edit the **real text** inside a PDF — in the document's own font — then annotate, sign, and export a genuine PDF. Everything runs **client-side in your browser**; your file never leaves your device.
 
-First, run the development server:
+🔗 **Live:** https://pdf-editor-theta-eight.vercel.app
+
+---
+
+## What it does
+
+- **Edit existing text** — click a line of the PDF's own text and retype it. Edits render in the document's font (Calibri shows as Calibri; a metric-compatible clone is used elsewhere), keep **bold/italic**, grab the **whole line** at once, and **reflow** as you type.
+- **Add text** anywhere, with font, size, and color controls.
+- **Draw & highlight** — freehand pen and highlighter.
+- **Shapes** — rectangle, ellipse, line, arrow.
+- **Images & signatures** — drop in an image, or draw a signature.
+- **Whiteout / cover**, plus delete, recolor, move, and resize anything.
+- **Undo / redo** and keyboard shortcuts.
+- **Download a real PDF** — untouched content stays pixel-perfect; your edits are stamped on top with `pdf-lib`.
+
+## How it works
+
+| Concern | Library |
+|---|---|
+| Rendering & text extraction | [`pdf.js`](https://github.com/mozilla/pdf.js) |
+| Annotation / object layer | [`fabric.js`](http://fabricjs.com/) |
+| Writing the output PDF | [`pdf-lib`](https://pdf-lib.js.org/) + `@pdf-lib/fontkit` |
+| App / state | Next.js (App Router) · React · Zustand · Tailwind |
+
+Existing text is extracted with its exact position, size, and font, then handed to an editable overlay. On export, the original glyphs are covered and your new text is drawn in a font matched to the document (the bundled **Carlito** for Calibri, standard fonts otherwise).
+
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The pdf.js worker lives in `public/pdf.worker.min.mjs` (version-matched to the installed `pdfjs-dist`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Honest limitations
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+This is the free, in-browser approach: **overlay editing**, not Acrobat-style content-stream rewriting.
 
-## Learn More
+- No full multi-page reflow — editing changes a line/paragraph, not the whole document flow.
+- Edited text uses the document's font where possible, a metric-compatible clone otherwise (browsers can't load a PDF's embedded subset font directly).
+- Scanned / image-only PDFs have no text layer to edit (OCR would be required first).
 
-To learn more about Next.js, take a look at the following resources:
+## License
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Bundled fonts: **Carlito** (SIL OFL). App code: MIT.
