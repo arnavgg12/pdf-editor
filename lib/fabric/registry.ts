@@ -14,6 +14,9 @@ export interface TextEditSpec {
   textColor: string;
   bold?: boolean;
   italic?: boolean;
+  align?: "left" | "center" | "right";
+  /** Original PostScript font name, for reusing the embedded font on export. */
+  fontRef?: string;
 }
 
 export interface StylePartial {
@@ -38,3 +41,8 @@ const reg = new Map<string, FabricApi>();
 export const registerCanvas = (id: string, api: FabricApi) => reg.set(id, api);
 export const unregisterCanvas = (id: string) => reg.delete(id);
 export const getCanvasApi = (id: string): FabricApi | undefined => reg.get(id);
+
+if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
+  (window as unknown as { __getCanvasApi?: unknown }).__getCanvasApi =
+    getCanvasApi;
+}

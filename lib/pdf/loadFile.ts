@@ -19,6 +19,9 @@ export async function loadPdfFile(
 
   const docId = uid();
   putPdfDoc(docId, proxy);
+  if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
+    (window as unknown as { __pdfdoc?: unknown }).__pdfdoc = proxy;
+  }
 
   const pages: EditorPage[] = [];
   for (let i = 1; i <= proxy.numPages; i++) {

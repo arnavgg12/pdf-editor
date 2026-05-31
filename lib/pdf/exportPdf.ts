@@ -13,6 +13,7 @@ import { getCanvasApi } from "@/lib/fabric/registry";
 import { useEditor } from "@/lib/store";
 import { parseColor } from "@/lib/color";
 import { chooseFont, standardFontKey, carlitoFile } from "./fonts";
+import { ensureFontMap, lookupFontBytes } from "./exportFonts";
 
 const carlitoBytesCache = new Map<string, Uint8Array>();
 async function fetchCarlito(file: string): Promise<Uint8Array> {
@@ -69,6 +70,16 @@ export async function buildPdf(): Promise<Uint8Array> {
     return font;
   };
 
+  // Embedded fonts pulled from the source PDF, cached per (doc, font).
+  const embCache = new Map<string, PDFFont>();
+  const getEmbedded = async (key: string, bytes: Uint8Array): Promise<PDFFont> => {
+    const c = embCache.get(key);
+    if (c) return c;
+    const f = await out.embedFont(bytes, { subset: true });
+    embCache.set(key, f);
+    return f;
+  };
+
   for (const ep of pages) {
     let page: PDFPage;
     if (ep.docId === "blank") {
@@ -86,12 +97,15 @@ export async function buildPdf(): Promise<Uint8Array> {
     const api = getCanvasApi(ep.id);
     const canvas = api?.getCanvas?.() as any;
     if (!canvas) continue;
+    if (ep.docId !== "blank" && docs[ep.docId]) {
+      await ensureFontMap(ep.docId, docs[ep.docId].bytes);
+    }
     const pageH = ep.height;
     const objects = canvas.getObjects();
     for (const obj of objects) {
       obj.setCoords?.();
       try {
-        await drawObject(obj, page, pageH, fabric, getFont);
+        await drawObject(obj, page, pageH, fabric, getFont, ep.docId, getEmbedded);
       } catch (err) {
         console.error("[export] failed to draw object", obj?.type, err);
       }
@@ -99,6 +113,10 @@ export async function buildPdf(): Promise<Uint8Array> {
   }
 
   return out.save();
+}
+
+if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
+  (window as unknown as { __buildPdf?: unknown }).__buildPdf = buildPdf;
 }
 
 async function drawObject(
@@ -111,6 +129,8 @@ async function drawObject(
     bold: boolean,
     italic: boolean,
   ) => Promise<PDFFont>,
+  docId: string,
+  getEmbedded: (key: string, bytes: Uint8Array) => Promise<PDFFont>,
 ) {
   const type = (obj.type || "").toLowerCase();
   const opacity = obj.opacity ?? 1;
@@ -124,15 +144,37 @@ async function drawObject(
     const bold = obj.fontWeight === "bold" || Number(obj.fontWeight) >= 600;
     const italic = obj.fontStyle === "italic";
     const exportKey = obj.vellumExport || chooseFont(obj.fontFamily).exportKey;
-    const font = await getFont(exportKey, bold, italic);
+    // Prefer the document's own embedded font (exact metrics) when it covers
+    // every character; otherwise fall back to a metric-compatible substitute.
+    let font: PDFFont | null = null;
+    const ref = obj.vellumFontRef;
+    if (ref && docId !== "blank") {
+      const bytes = lookupFontBytes(docId, ref);
+      if (bytes) {
+        try {
+          const f = await getEmbedded(`${docId}:${ref}`, bytes);
+          if (fontCovers(f, String(obj.text ?? ""))) font = f;
+        } catch {
+          font = null;
+        }
+      }
+    }
+    if (!font) font = await getFont(exportKey, bold, italic);
     const lines: string[] =
       obj.textLines ?? String(obj.text ?? "").split("\n");
+    const align = obj.textAlign || "left";
+    const boxW = (obj.width || 0) * (obj.scaleX || 1);
     for (let i = 0; i < lines.length; i++) {
       const text = lines[i];
       if (!text) continue;
       const baseline = tl.y + i * lineH + size * BASELINE_RATIO;
+      let xOff = 0;
+      if (align === "center" || align === "right") {
+        const lineW = font.widthOfTextAtSize(text, size);
+        xOff = align === "center" ? (boxW - lineW) / 2 : boxW - lineW;
+      }
       page.drawText(text, {
-        x: tl.x,
+        x: tl.x + xOff,
         y: pageH - baseline,
         size,
         font,
@@ -251,6 +293,23 @@ function pathToSvg(obj: any, fabric: any): string {
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
+
+/** True if the embedded font has a glyph for every character (so it won't draw
+ *  .notdef boxes). Reaches into pdf-lib's fontkit font; defaults to true. */
+function fontCovers(pdfFont: any, text: string): boolean {
+  try {
+    const fk = pdfFont?.embedder?.font;
+    if (!fk || typeof fk.hasGlyphForCodePoint !== "function") return true;
+    for (const ch of text) {
+      const cp = ch.codePointAt(0);
+      if (cp !== undefined && cp !== 32 && !fk.hasGlyphForCodePoint(cp))
+        return false;
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
 
 function dataUrlToBytes(dataUrl: string): Uint8Array {
   const base64 = dataUrl.split(",")[1] || "";

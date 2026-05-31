@@ -18,6 +18,7 @@ export interface TextItem {
   exportKey: ExportFontKey;
   bold: boolean;
   italic: boolean;
+  align: "left" | "center" | "right";
 }
 
 interface Run {
@@ -143,8 +144,23 @@ export async function extractPageText(
     }
   }
 
+  // Detect alignment from the page geometry: the left margin is the leftmost
+  // text edge; right margin is mirrored. A line centered on the page center
+  // (and indented from the left) is centered; flush-right + indented is right.
+  const pageW = viewport.width;
+  const marginL = groups.length ? Math.min(...groups.map((g) => g.x)) : 0;
+  const marginR = pageW - marginL;
+  const pageCenter = pageW / 2;
+
   return groups.map((g) => {
     const choice = chooseFont(g.family);
+    const center = (g.x + g.xEnd) / 2;
+    const tol = Math.max(5, g.fh * 0.7);
+    let align: "left" | "center" | "right" = "left";
+    if (g.x > marginL + tol) {
+      if (Math.abs(center - pageCenter) < tol) align = "center";
+      else if (Math.abs(g.xEnd - marginR) < tol) align = "right";
+    }
     return {
       str: g.str,
       x: g.x,
@@ -157,6 +173,7 @@ export async function extractPageText(
       exportKey: choice.exportKey,
       bold: g.bold,
       italic: g.italic,
+      align,
     };
   });
 }

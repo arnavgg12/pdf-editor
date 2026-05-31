@@ -3,7 +3,11 @@
 
 import { useEffect, useRef } from "react";
 import { getFabric } from "@/lib/fabric/fabric";
-import { registerCanvas, unregisterCanvas } from "@/lib/fabric/registry";
+import {
+  registerCanvas,
+  unregisterCanvas,
+  type TextEditSpec,
+} from "@/lib/fabric/registry";
 import { useEditor } from "@/lib/store";
 import { hexToRgba } from "@/lib/color";
 import type { EditorPage, Tool } from "@/lib/types";
@@ -51,7 +55,7 @@ export function AnnotationLayer({
   function persist(commit: boolean) {
     const c = canvasRef.current;
     if (!c || loadingRef.current) return;
-    const json = c.toObject(["vellumType", "vellumExport"]);
+    const json = c.toObject(["vellumType", "vellumExport", "vellumFontRef"]);
     useEditor.getState().updatePageJSON(page.id, json);
     if (commit) {
       if (commitTimer.current) clearTimeout(commitTimer.current);
@@ -213,20 +217,7 @@ export function AnnotationLayer({
     useEditor.getState().setTool("select");
   }
 
-  function addTextEdit(spec: {
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-    fontSize: number;
-    displayFamily: string;
-    exportKey: string;
-    text: string;
-    coverColor: string;
-    textColor: string;
-    bold?: boolean;
-    italic?: boolean;
-  }) {
+  function addTextEdit(spec: TextEditSpec) {
     const fabric = fabricRef.current;
     const canvas = canvasRef.current;
     if (!fabric || !canvas) return;
@@ -240,19 +231,35 @@ export function AnnotationLayer({
       strokeWidth: 0,
       vellumType: "whiteout",
     });
+    // Anchor by alignment so the edit grows the right way (centered stays
+    // centered, right-aligned grows leftward).
+    const align = spec.align || "left";
+    let originX = "left";
+    let boxLeft = spec.x;
+    if (align === "center") {
+      originX = "center";
+      boxLeft = spec.x + spec.w / 2;
+    } else if (align === "right") {
+      originX = "right";
+      boxLeft = spec.x + spec.w;
+    }
     // Textbox wraps as you type → reflow within the line's width.
     const text = new fabric.Textbox(spec.text, {
-      left: spec.x,
+      left: boxLeft,
       top: spec.y,
+      originX,
+      originY: "top",
       width: spec.w + 3,
       fontSize: spec.fontSize,
       fill: spec.textColor,
       fontFamily: spec.displayFamily,
       fontWeight: spec.bold ? "bold" : "normal",
       fontStyle: spec.italic ? "italic" : "normal",
+      textAlign: align,
       lineHeight: 1.16,
       editable: true,
       vellumExport: spec.exportKey,
+      vellumFontRef: spec.fontRef,
     });
     canvas.add(cover);
     canvas.add(text);
@@ -400,6 +407,10 @@ export function AnnotationLayer({
         enableRetinaScaling: true,
       });
       canvasRef.current = canvas;
+      if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
+        const w = window as any;
+        (w.__fabric ||= {})[page.id] = canvas;
+      }
       canvas.setDimensions({ width: page.width * zoom, height: page.height * zoom });
       canvas.setZoom(zoom);
 

@@ -41,6 +41,9 @@ export async function getPdfjs(): Promise<PdfjsModule> {
       installRafFallback();
       mod.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
       cached = mod;
+      if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
+        (window as unknown as { __pdfjs?: unknown }).__pdfjs = mod;
+      }
       return mod;
     });
   }

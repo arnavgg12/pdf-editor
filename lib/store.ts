@@ -239,3 +239,7 @@ export const useEditor = create<EditorState>((set, get) => ({
       tool: "select",
     }),
 }));
+
+if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
+  (window as unknown as { __editor?: unknown }).__editor = useEditor;
+}

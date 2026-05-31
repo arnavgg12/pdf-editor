@@ -68,6 +68,8 @@ export function TextEditLayer({
       textColor,
       bold: item.bold,
       italic: item.italic,
+      align: item.align,
+      fontRef: item.fontFamily,
     });
     setConverted((prev) => new Set(prev).add(idx));
     useEditor.getState().setTool("select");
