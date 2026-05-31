@@ -3,7 +3,12 @@
 //     falls back to a bundled metric-compatible clone)
 //   - an export font key (what we embed/use in the output PDF)
 
-export type ExportFontKey = "carlito" | "helvetica" | "times" | "courier";
+export type ExportFontKey =
+  | "carlito"
+  | "dejavu"
+  | "helvetica"
+  | "times"
+  | "courier";
 
 export interface FontChoice {
   displayFamily: string;
@@ -24,6 +29,13 @@ export function chooseFont(name?: string, fallback?: string): FontChoice {
     italic,
   });
 
+  if (s.includes("dejavu") || s.includes("bitstream vera")) {
+    if (s.includes("mono"))
+      return mk(`"DejaVu Sans Mono", "Courier New", monospace`, "courier");
+    if (s.includes("serif"))
+      return mk(`"DejaVu Serif", Georgia, serif`, "times");
+    return mk(`"DejaVu Sans", Verdana, sans-serif`, "dejavu");
+  }
   if (s.includes("calibri"))
     return mk(`"Calibri", "Carlito", system-ui, sans-serif`, "carlito");
   if (s.includes("cambria"))
@@ -76,8 +88,18 @@ export function standardFontKey(
   return "Helvetica";
 }
 
-/** Carlito TTF filename for a given weight/style. */
-export function carlitoFile(bold: boolean, italic: boolean): string {
+/** Bundled TTF filename for an embeddable family + weight/style. */
+export function bundledFontFile(
+  key: "carlito" | "dejavu",
+  bold: boolean,
+  italic: boolean,
+): string {
+  if (key === "dejavu") {
+    if (bold && italic) return "DejaVuSans-BoldOblique.ttf";
+    if (bold) return "DejaVuSans-Bold.ttf";
+    if (italic) return "DejaVuSans-Oblique.ttf";
+    return "DejaVuSans.ttf";
+  }
   if (bold && italic) return "Carlito-BoldItalic.ttf";
   if (bold) return "Carlito-Bold.ttf";
   if (italic) return "Carlito-Italic.ttf";

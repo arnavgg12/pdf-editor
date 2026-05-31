@@ -79,3 +79,34 @@ body {
   font-display: swap;
   src: url("/fonts/Carlito-BoldItalic.ttf") format("truetype");
 }
+
+/* DejaVu Sans — the default font of many tool-generated PDFs (LibreOffice,
+   Pandoc, matplotlib, ReportLab). Free to bundle. */
+@font-face {
+  font-family: "DejaVu Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/DejaVuSans.ttf") format("truetype");
+}
+@font-face {
+  font-family: "DejaVu Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/DejaVuSans-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "DejaVu Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/DejaVuSans-Oblique.ttf") format("truetype");
+}
+@font-face {
+  font-family: "DejaVu Sans";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/DejaVuSans-BoldOblique.ttf") format("truetype");
+}

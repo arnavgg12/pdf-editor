@@ -264,6 +264,18 @@ export function AnnotationLayer({
     canvas.add(cover);
     canvas.add(text);
     canvas.setActiveObject(text);
+    // Canvas doesn't wait for web fonts — explicitly load the typeface and
+    // redraw so the edit shows in the right font (not the fallback).
+    const fam = (spec.displayFamily.match(/"([^"]+)"/) || [])[1];
+    if (fam && typeof document !== "undefined" && document.fonts?.load) {
+      const style = `${spec.italic ? "italic " : ""}${
+        spec.bold ? "bold " : ""
+      }${Math.round(spec.fontSize)}px "${fam}"`;
+      document.fonts
+        .load(style)
+        .then(() => canvas.requestRenderAll())
+        .catch(() => {});
+    }
     text.enterEditing();
     const len = (spec.text || "").length;
     try {

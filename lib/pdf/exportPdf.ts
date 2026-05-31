@@ -12,16 +12,16 @@ import { getFabric } from "@/lib/fabric/fabric";
 import { getCanvasApi } from "@/lib/fabric/registry";
 import { useEditor } from "@/lib/store";
 import { parseColor } from "@/lib/color";
-import { chooseFont, standardFontKey, carlitoFile } from "./fonts";
+import { chooseFont, standardFontKey, bundledFontFile } from "./fonts";
 import { ensureFontMap, lookupFontBytes } from "./exportFonts";
 
-const carlitoBytesCache = new Map<string, Uint8Array>();
-async function fetchCarlito(file: string): Promise<Uint8Array> {
-  if (!carlitoBytesCache.has(file)) {
+const bundledBytesCache = new Map<string, Uint8Array>();
+async function fetchBundledFont(file: string): Promise<Uint8Array> {
+  if (!bundledBytesCache.has(file)) {
     const res = await fetch(`/fonts/${file}`);
-    carlitoBytesCache.set(file, new Uint8Array(await res.arrayBuffer()));
+    bundledBytesCache.set(file, new Uint8Array(await res.arrayBuffer()));
   }
-  return carlitoBytesCache.get(file)!;
+  return bundledBytesCache.get(file)!;
 }
 
 // Fraction of the font size from the text box top down to the baseline — tuned
@@ -52,11 +52,12 @@ export async function buildPdf(): Promise<Uint8Array> {
     const cached = fontCache.get(cacheKey);
     if (cached) return cached;
     let font: PDFFont;
-    if (exportKey === "carlito") {
+    if (exportKey === "carlito" || exportKey === "dejavu") {
       try {
-        font = await out.embedFont(await fetchCarlito(carlitoFile(bold, italic)), {
-          subset: true,
-        });
+        font = await out.embedFont(
+          await fetchBundledFont(bundledFontFile(exportKey, bold, italic)),
+          { subset: true },
+        );
       } catch {
         font = await out.embedFont(StandardFonts.Helvetica);
       }
