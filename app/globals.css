@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* White page sheet lifted off the canvas backdrop. */
+.page-shadow {
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.08),
+    0 10px 30px -12px rgba(15, 23, 42, 0.25);
+}
+
+/* Subtle scrollbar for the main canvas area. */
+.canvas-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(113, 113, 122, 0.4) transparent;
+}
+.canvas-scroll::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+.canvas-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(113, 113, 122, 0.35);
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  background-clip: content-box;
+}
+.canvas-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(113, 113, 122, 0.55);
+  background-clip: content-box;
+}
+
+/* Fabric injects an absolutely-positioned helper canvas; keep it pinned to the
+   page sheet rather than the document. */
+.canvas-container {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+}
+
+/* Carlito — metric-compatible open clone of Calibri (Word's default font), used
+   as the universal fallback and for export so edits match the original. */
+@font-face {
+  font-family: "Carlito";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Carlito-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Carlito";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Carlito-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Carlito";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Carlito-Italic.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Carlito";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Carlito-BoldItalic.ttf") format("truetype");
+}
